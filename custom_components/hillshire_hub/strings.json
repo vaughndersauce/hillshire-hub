@@ -1,0 +1,29 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Where is Emby?",
+        "description": "Make a key in Emby under Settings > Advanced > API Keys. It is kept in Home Assistant and never sent to the dashboard.",
+        "data": { "url": "Emby address, such as http://192.168.1.10:8096", "api_key": "Emby API key", "verify_ssl": "Check the certificate (only matters for https)" }
+      },
+      "tv": {
+        "title": "Which Apple TV?",
+        "data": { "player": "Apple TV", "source": "Name of the Emby app on it" }
+      },
+      "link": {
+        "title": "Open Emby on {room}",
+        "description": "Use the Apple remote to open Emby on that TV, in the profile it should always use. Then press Submit here. If the TV is listed below, choose it.",
+        "data": { "emby_device": "Emby on this TV" }
+      }
+    },
+    "error": {
+      "bad_address": "Use the full address, starting with http:// or https://",
+      "bad_key": "Emby refused this key",
+      "no_answer": "Emby did not answer at this address",
+      "no_remote": "This Apple TV has no remote in Home Assistant",
+      "no_app": "The Apple TV does not list an app with this name. It must be on.",
+      "not_open": "No Apple TV has Emby open right now. Open it on the TV and submit again."
+    },
+    "abort": { "reauth_successful": "The new key works", "reconfigure_successful": "Saved", "single_instance_allowed": "Hillshire Hub is already set up" }
+  }
+}
