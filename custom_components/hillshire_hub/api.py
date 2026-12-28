@@ -30,8 +30,7 @@ SIGNED: dict[tuple[str, str], tuple[float, str]] = {}
 
 
 def _hub(hass: HomeAssistant):
-    entries = hass.config_entries.async_loaded_entries(DOMAIN)
-    return entries[0].runtime_data if entries else None
+    return next((e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN) if hasattr(e.runtime_data, "emby")), None)
 
 
 def _picture(hass: HomeAssistant, connection: websocket_api.ActiveConnection, item: str, kind: str) -> str:

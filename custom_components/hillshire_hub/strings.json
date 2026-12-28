@@ -2,18 +2,44 @@
   "config": {
     "step": {
       "user": {
+        "title": "What do you want to set up?",
+        "description": "You can come back for the other one at any time.",
+        "menu_options": {
+          "pictures": "Dashboard pictures from GitHub",
+          "emby": "Play Emby on a TV"
+        }
+      },
+      "pictures": {
+        "title": "Where are the pictures?",
+        "description": "Use a fine-grained GitHub key that can only read this one repository (Contents: read-only). It is kept in Home Assistant and only ever sent to GitHub.",
+        "data": {
+          "repo": "Private repository, such as name/my-pictures",
+          "github_token": "GitHub key",
+          "folder": "Folder in it"
+        }
+      },
+      "emby": {
         "title": "Where is Emby?",
         "description": "Make a key in Emby under Settings > Advanced > API Keys. It is kept in Home Assistant and never sent to the dashboard.",
-        "data": { "url": "Emby address, such as http://192.168.1.10:8096", "api_key": "Emby API key", "verify_ssl": "Check the certificate (only matters for https)" }
+        "data": {
+          "url": "Emby address, such as http://192.168.1.10:8096",
+          "api_key": "Emby API key",
+          "verify_ssl": "Check the certificate (only matters for https)"
+        }
       },
       "tv": {
         "title": "Which Apple TV?",
-        "data": { "player": "Apple TV", "source": "Name of the Emby app on it" }
+        "data": {
+          "player": "Apple TV",
+          "source": "Name of the Emby app on it"
+        }
       },
       "link": {
         "title": "Open Emby on {room}",
         "description": "Use the Apple remote to open Emby on that TV, in the profile it should always use. Then press Submit here. If the TV is listed below, choose it.",
-        "data": { "emby_device": "Emby on this TV" }
+        "data": {
+          "emby_device": "Emby on this TV"
+        }
       }
     },
     "error": {
@@ -22,8 +48,26 @@
       "no_answer": "Emby did not answer at this address",
       "no_remote": "This Apple TV has no remote in Home Assistant",
       "no_app": "The Apple TV does not list an app with this name. It must be on.",
-      "not_open": "No Apple TV has Emby open right now. Open it on the TV and submit again."
+      "not_open": "No Apple TV has Emby open right now. Open it on the TV and submit again.",
+      "bad_repo": "Write it as owner/name",
+      "bad_token": "GitHub refused this key. Copy all of it, and check that it has not expired.",
+      "not_found": "GitHub cannot find this repository with this key. Check the name, and that the key was given access to it.",
+      "moved": "This repository was renamed. Use its new name.",
+      "public": "This repository is public. Make it private first.",
+      "no_folder": "No dashboard pictures were found in this folder. Check the name, and that the key may read Contents.",
+      "limited": "GitHub said no. Check that the key may read Contents, or wait a few minutes.",
+      "github": "GitHub did not answer. Try again in a minute."
     },
-    "abort": { "reauth_successful": "The new key works", "reconfigure_successful": "Saved", "single_instance_allowed": "Hillshire Hub is already set up" }
+    "abort": {
+      "reauth_successful": "The new key works",
+      "reconfigure_successful": "Saved",
+      "single_instance_allowed": "Hillshire Hub is already set up"
+    }
+  },
+  "services": {
+    "sync_pictures": {
+      "name": "Sync dashboard pictures",
+      "description": "Fetches new and changed dashboard pictures from GitHub now."
+    }
   }
 }

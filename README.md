@@ -9,3 +9,12 @@ A small Home Assistant integration that starts an exact movie or episode from an
 Set up: **Settings > Devices & services > Add integration > Hillshire Hub**, with Emby open on the TV.
 
 It also serves one small script that shows the dashboard's own saved picture while Home Assistant is still starting. The picture stays on the device that shows it.
+
+## Dashboard pictures from a private repository
+
+**Add integration > Hillshire Hub > Dashboard pictures from GitHub** copies `hillshire-*.webp` files from one folder of a private repository into Home Assistant's local media folder.
+
+- It checks every 15 minutes. The action `hillshire_hub.sync_pictures` checks right away.
+- Use a fine-grained key for that one repository, with **Contents: Read-only** and nothing else. It stays in Home Assistant and is only sent to GitHub.
+- Files are checked after they arrive and swapped in whole. A file is removed only if it came from the repository and was taken out of it. Other media is never touched.
+- It refuses a public repository.

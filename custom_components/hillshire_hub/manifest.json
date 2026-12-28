@@ -1,15 +1,22 @@
 {
   "domain": "hillshire_hub",
   "name": "Hillshire Hub",
-  "after_dependencies": ["apple_tv"],
+  "after_dependencies": [
+    "apple_tv"
+  ],
   "codeowners": [],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "websocket_api", "media_player", "remote"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api",
+    "media_player",
+    "remote"
+  ],
   "documentation": "https://github.com/VaughnDerSauce/hillshire-hub",
   "integration_type": "service",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/VaughnDerSauce/hillshire-hub/issues",
   "requirements": [],
-  "single_config_entry": true,
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

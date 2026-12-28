@@ -1,6 +1,7 @@
 """Setup pages for Hillshire Hub."""
 
 from collections.abc import Mapping
+import re
 from typing import Any
 
 import probatio as vol
@@ -11,12 +12,13 @@ from homeassistant.const import CONF_API_KEY, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.helpers import entity_registry as er, selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import CONF_DEVICE, CONF_DEVICE_NAME, CONF_PLAYER, CONF_REMOTE, CONF_ROOM, CONF_SOURCE, CONF_USER, CONF_USER_NAME, DOMAIN
+from .const import CONF_DEVICE, CONF_DEVICE_NAME, CONF_FOLDER, CONF_PLAYER, CONF_REMOTE, CONF_REPO, CONF_ROOM, CONF_SOURCE, CONF_TOKEN, CONF_USER, CONF_USER_NAME, DOMAIN
 from .emby import Emby, EmbyAuthError, EmbyError
+from .pictures import FOLDER, REPO, GitHub, PictureError
 
 
 class HubFlow(ConfigFlow, domain=DOMAIN):
-    """Asks for Emby, then the Apple TV, then which Emby app is that TV."""
+    """Sets up picture syncing, or Emby on a TV: Emby, then the Apple TV, then which Emby app is that TV."""
 
     VERSION = 1
 
@@ -48,6 +50,44 @@ class HubFlow(ConfigFlow, domain=DOMAIN):
         return {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask what to set up. Each can be set up once, in any order."""
+        have = {"pictures" if CONF_REPO in e.data else "emby" for e in self._async_current_entries()}
+        left = [s for s in ("pictures", "emby") if s not in have]
+        return self.async_show_menu(step_id="user", menu_options=left) if left else self.async_abort(reason="single_instance_allowed")
+
+    async def async_step_pictures(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which private repository holds the dashboard's pictures."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            repo, folder, token = REPO.fullmatch(user_input[CONF_REPO].strip()), user_input[CONF_FOLDER].strip().strip("/"), user_input[CONF_TOKEN].strip()
+            if not repo:
+                errors[CONF_REPO] = "bad_repo"
+            elif not FOLDER.fullmatch(folder):
+                errors[CONF_FOLDER] = "no_folder"
+            elif not re.fullmatch(r"[A-Za-z0-9_]{20,255}", token):
+                errors[CONF_TOKEN] = "bad_token"
+            else:
+                try:
+                    await GitHub(async_get_clientsession(self.hass), repo[1], token, folder).check()
+                except PictureError as err:
+                    errors[{"bad_token": CONF_TOKEN, "not_found": CONF_REPO, "moved": CONF_REPO, "public": CONF_REPO, "no_folder": CONF_FOLDER}.get(err.code, "base")] = err.code if err.code in ("bad_token", "not_found", "moved", "public", "no_folder", "limited") else "github"
+                else:
+                    data = {CONF_REPO: repo[1], CONF_TOKEN: token, CONF_FOLDER: folder}
+                    if self.source == SOURCE_REAUTH:
+                        return self.async_update_reload_and_abort(self._get_reauth_entry(), data=data)
+                    if self.source == SOURCE_RECONFIGURE:
+                        return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data=data)
+                    await self.async_set_unique_id("pictures")
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(title="Dashboard pictures", data=data)
+        old = user_input or self._data
+        return self.async_show_form(step_id="pictures", errors=errors, data_schema=vol.Schema({
+            vol.Required(CONF_REPO, default=old.get(CONF_REPO, vol.UNDEFINED)): str,
+            vol.Required(CONF_TOKEN): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
+            vol.Required(CONF_FOLDER, default=old.get(CONF_FOLDER, "media")): str,
+        }))
+
+    async def async_step_emby(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask where Emby is."""
         errors: dict[str, str] = {}
         if user_input is not None and not (errors := await self._check(user_input)):
@@ -55,7 +95,7 @@ class HubFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(self._get_reauth_entry(), data_updates=self._data)
             return await self.async_step_tv()
         old = user_input or self._data
-        return self.async_show_form(step_id="user", errors=errors, data_schema=vol.Schema({
+        return self.async_show_form(step_id="emby", errors=errors, data_schema=vol.Schema({
             vol.Required(CONF_URL, default=old.get(CONF_URL, vol.UNDEFINED)): str,
             vol.Required(CONF_API_KEY): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
             vol.Required(CONF_VERIFY_SSL, default=old.get(CONF_VERIFY_SSL, True)): bool,
@@ -92,6 +132,8 @@ class HubFlow(ConfigFlow, domain=DOMAIN):
             }
             if self.source == SOURCE_RECONFIGURE:
                 return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data=data)
+            await self.async_set_unique_id("tv")
+            self._abort_if_unique_id_configured()
             return self.async_create_entry(title=f"Hillshire Hub · {data[CONF_ROOM]}", data=data)
         try:
             live = await self._emby().sessions(300)
@@ -113,9 +155,12 @@ class HubFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Go through the pages again, for example after reinstalling Emby on the TV."""
         self._data = {k: v for k, v in self._get_reconfigure_entry().data.items()}
-        return await self.async_step_user()
+        return await (self.async_step_pictures() if CONF_REPO in self._data else self.async_step_emby())
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Ask for the key again."""
+        if CONF_REPO in entry_data:
+            self._data = {k: entry_data[k] for k in (CONF_REPO, CONF_FOLDER)}
+            return await self.async_step_pictures()
         self._data = {k: entry_data[k] for k in (CONF_URL, CONF_VERIFY_SSL)}
-        return await self.async_step_user()
+        return await self.async_step_emby()
