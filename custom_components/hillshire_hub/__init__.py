@@ -1,7 +1,10 @@
 """Hillshire Hub: exact titles from Emby on an Apple TV."""
 
 from dataclasses import dataclass
+from pathlib import Path
 
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
@@ -11,10 +14,11 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .api import async_setup_api
-from .const import CONF_DEVICE, CONF_PLAYER, CONF_REMOTE, CONF_ROOM, CONF_SOURCE, CONF_USER, CONF_USER_NAME, DOMAIN
+from .const import CONF_DEVICE, CONF_PLAYER, CONF_REMOTE, CONF_ROOM, CONF_SOURCE, CONF_USER, CONF_USER_NAME, DOMAIN, LOGGER
 from .emby import Emby, EmbyAuthError, EmbyError
 from .tv import Tv
 
+FIRST = "0.2.0"  # change with first.js, so browsers fetch the new one
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -32,6 +36,13 @@ class Hub:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register what the dashboard can ask for."""
     async_setup_api(hass)
+    # A small script that shows the dashboard's saved picture while the page is still starting.
+    # The dashboard works the same without it, so a problem here must never stop the hub.
+    try:
+        await hass.http.async_register_static_paths([StaticPathConfig(f"/{DOMAIN}_files", str(Path(__file__).parent / "www"), True)])
+        add_extra_js_url(hass, f"/{DOMAIN}_files/first.js?v={FIRST}")
+    except (KeyError, RuntimeError, ValueError) as err:
+        LOGGER.warning("The quick first picture is off: %s", err)
     return True
 
 

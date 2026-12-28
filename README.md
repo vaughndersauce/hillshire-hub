@@ -7,3 +7,5 @@ A small Home Assistant integration that starts an exact movie or episode from an
 - It never replaces something that is already playing unless that is confirmed.
 
 Set up: **Settings > Devices & services > Add integration > Hillshire Hub**, with Emby open on the TV.
+
+It also serves one small script that shows the dashboard's own saved picture while Home Assistant is still starting. The picture stays on the device that shows it.
