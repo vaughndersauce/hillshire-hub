@@ -3,6 +3,7 @@
 A small Home Assistant integration that starts an exact movie or episode from an Emby library on an Apple TV, and checks that it is really playing.
 
 - The Emby address and API key are typed into Home Assistant's own setup page and stay there. Nothing personal is in this repository.
+- It plays in the Emby app, or in another app that is signed in to the same Emby server and accepts remote control, such as Neptune.
 - One TV per setup. It is tied to one Emby device and one Emby profile, and refuses to act if either changes.
 - It never replaces something that is already playing unless that is confirmed.
 

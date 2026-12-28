@@ -26,8 +26,8 @@ class Timing:
     wake: int = 12
     launch: float = 4
     session: int = 12
-    confirm: int = 16
-    resend: int = 7
+    confirm: int = 32
+    resend: int = 12
     control: int = 12
     settle: float = 0.5
 
@@ -235,8 +235,8 @@ class Tv:
             live = await self._session()
             if live is None:
                 continue
-            if live["Id"] != session["Id"]:
-                raise TvError("sessions")
+            # Still this device and profile, but some apps sign in again when a video starts.
+            session = live
             now, paused, at = self._now(live)
             if self._is(live, item):
                 if not paused and last is not None and at > last:
@@ -285,4 +285,4 @@ class Tv:
             live = None
         now, paused, at = self._now(live)
         ref = next((k for k, v in self._refs.items() if live and v.session == live["Id"] and self._is(live, v.item)), None)
-        return {"state": self.state(), "app": self._attr("app_name"), "title": self._attr("media_title"), "target": ref, "paused": paused, "position": at // 10_000_000 if now else None}
+        return {"state": self.state(), "app": self._attr("app_name"), "player": self.source, "title": self._attr("media_title"), "target": ref, "paused": paused, "position": at // 10_000_000 if now else None}

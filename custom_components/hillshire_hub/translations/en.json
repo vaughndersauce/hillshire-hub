@@ -25,20 +25,24 @@
           "url": "Emby address, such as http://192.168.1.10:8096",
           "api_key": "Emby API key",
           "verify_ssl": "Check the certificate (only matters for https)"
+        },
+        "data_description": {
+          "api_key": "When changing an existing setup, leave this empty to keep the saved key."
         }
       },
       "tv": {
         "title": "Which Apple TV?",
         "data": {
           "player": "Apple TV",
-          "source": "Name of the Emby app on it"
-        }
+          "source": "App to play in"
+        },
+        "description": "Emby, or another app that is signed in to the same Emby server and accepts remote control, such as Neptune."
       },
       "link": {
-        "title": "Open Emby on {room}",
-        "description": "Use the Apple remote to open Emby on that TV, in the profile it should always use. Then press Submit here. If the TV is listed below, choose it.",
+        "title": "Open the app on {room}",
+        "description": "Use the Apple remote to open the app you chose on that TV, in the Emby profile it should always use. Then press Submit here. If it is listed below, choose it.",
         "data": {
-          "emby_device": "Emby on this TV"
+          "emby_device": "App on this TV"
         }
       }
     },
@@ -48,7 +52,7 @@
       "no_answer": "Emby did not answer at this address",
       "no_remote": "This Apple TV has no remote in Home Assistant",
       "no_app": "The Apple TV does not list an app with this name. It must be on.",
-      "not_open": "No Apple TV has Emby open right now. Open it on the TV and submit again.",
+      "not_open": "No app on an Apple TV is connected to Emby right now. Open it on the TV and submit again.",
       "bad_repo": "Write it as owner/name",
       "bad_token": "GitHub refused this key. Copy all of it, and check that it has not expired.",
       "not_found": "GitHub cannot find this repository with this key. Check the name, and that the key was given access to it.",
@@ -56,7 +60,8 @@
       "public": "This repository is public. Make it private first.",
       "no_folder": "No dashboard pictures were found in this folder. Check the name, and that the key may read Contents.",
       "limited": "GitHub said no. Check that the key may read Contents, or wait a few minutes.",
-      "github": "GitHub did not answer. Try again in a minute."
+      "github": "GitHub did not answer. Try again in a minute.",
+      "need_key": "The address changed, so enter the key again."
     },
     "abort": {
       "reauth_successful": "The new key works",
