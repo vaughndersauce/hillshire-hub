@@ -58,6 +58,10 @@ class Emby:
         out = await self._ask("GET", f"Users/{user}/Items", {"Recursive": True, "Fields": FIELDS, "IsVirtualItem": False, **params})
         return [i for i in out.get("Items", []) if i.get("LocationType") != "Virtual"]
 
+    async def libraries(self, user: str) -> list[dict[str, Any]]:
+        """Return the libraries this profile may open."""
+        return (await self._ask("GET", f"Users/{user}/Views")).get("Items", [])
+
     async def item(self, user: str, item: str) -> dict[str, Any]:
         """Return one item as this profile sees it."""
         return await self._ask("GET", f"Users/{user}/Items/{item}")

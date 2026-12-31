@@ -131,6 +131,29 @@ async def ws_search(hass, connection, msg, hub):
     return {"items": [_card(hass, connection, i) for i in found]}
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/library",
+    vol.Required("name"): vol.All(str, vol.Length(min=2, max=40)),
+    vol.Optional("limit", default=1000): vol.All(int, vol.Range(min=1, max=2000)),
+})
+@websocket_api.async_response
+@_command
+async def ws_library(hass, connection, msg, hub):
+    """Return every movie and show in the libraries whose name contains this word, by title."""
+    word, views = msg["name"].casefold(), await hub.emby.libraries(hub.tv.user)
+    match = [v for v in views if word in (v.get("Name") or "").casefold()]
+    found: dict[str, dict[str, Any]] = {}
+    for view in match:
+        for item in await hub.emby.items(hub.tv.user, ParentId=view["Id"], IncludeItemTypes="Movie,Series", SortBy="SortName", SortOrder="Ascending", Limit=msg["limit"]):
+            if item.get("Type") in ("Movie", "Series"):
+                found.setdefault(item["Id"], item)
+    return {
+        "libraries": [v["Name"] for v in match],
+        "others": [v.get("Name") for v in views if v not in match],
+        "items": [_card(hass, connection, i) for i in found.values()],
+    }
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/title", **TITLE})
 @websocket_api.async_response
 @_command
@@ -214,6 +237,6 @@ class ImageView(HomeAssistantView):
 @callback
 def async_setup_api(hass: HomeAssistant) -> None:
     """Register everything once."""
-    for command in (ws_status, ws_recent, ws_search, ws_title, ws_play, ws_control):
+    for command in (ws_status, ws_recent, ws_library, ws_search, ws_title, ws_play, ws_control):
         websocket_api.async_register_command(hass, command)
     hass.http.register_view(ImageView())
